@@ -1,0 +1,145 @@
+/**
+ * Day-to-Day Owner Command Center (/manage/:slug?token=...)
+ * Gives a non-tech-savvy business owner one simple mobile-friendly place
+ * to check views/WhatsApp taps, toggle Open/Closed today, post a 1-tap offer banner,
+ * share on WhatsApp, or print their counter QR poster.
+ */
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Owner Command Center · Shyft Studio</title>
+<style>
+:root{--bg:#0b1020;--card:#131a2e;--line:#24304d;--ink:#f8fafc;--mut:#94a3b8;--acc:#6366f1;--acc2:#a855f7;--ok:#22c55e}
+*{box-sizing:border-box;margin:0}
+body{font:16px/1.5 -apple-system,system-ui,sans-serif;background:radial-gradient(circle at top,#1b2447,var(--bg) 55%);color:var(--ink);min-height:100vh;padding:28px 18px 60px}
+.wrap{max-width:760px;margin:auto;display:grid;gap:18px}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+.brand{font-weight:750;font-size:15px;color:var(--mut);display:flex;align-items:center;gap:8px}.dot{width:10px;height:10px;border-radius:50%;background:linear-gradient(135deg,var(--acc),var(--acc2))}
+h1{font-size:28px;letter-spacing:-.02em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px}
+.card h2{font-size:17px;margin-bottom:14px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.stat{background:#0d1324;border:1px solid var(--line);border-radius:14px;padding:14px}
+.stat b{display:block;font-size:28px;line-height:1.1;margin-bottom:4px}
+.stat span{font-size:13px;color:var(--mut)}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button,.preset{font:inherit;font-size:14px;font-weight:600;background:#0d1324;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:9px 16px;cursor:pointer;transition:all .2s}
+.seg button.on{background:linear-gradient(135deg,var(--acc),var(--acc2));border-color:transparent}
+input{font:inherit;width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#0d1324;color:var(--ink);margin:10px 0}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.preset{font-size:13px;padding:6px 12px}
+.actions{display:flex;flex-wrap:wrap;gap:10px}
+.btn{font:inherit;font-size:14px;font-weight:650;text-decoration:none;border:0;border-radius:999px;padding:11px 20px;cursor:pointer;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;display:inline-flex;align-items:center;gap:8px}
+.btn.ghost{background:#1b2440;color:var(--ink);border:1px solid var(--line)}
+.msg{font-size:14px;color:var(--ok);min-height:20px;margin-top:8px}
+.err{color:#f87171}
+</style></head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="brand"><i class="dot"></i> Shyft Owner Command Center</div>
+      <h1 id="bname">Loading your shop...</h1>
+    </div>
+    <div class="actions">
+      <a class="btn ghost" id="viewSite" href="#" target="_blank">Open Live Site ↗</a>
+      <a class="btn ghost" id="qrPoster" href="#" target="_blank">Print QR Poster</a>
+    </div>
+  </header>
+
+  <section class="card">
+    <h2>Live Performance</h2>
+    <div class="stats">
+      <div class="stat"><b id="s-views">0</b><span>Website Views</span></div>
+      <div class="stat"><b id="s-wa">0</b><span>WhatsApp Taps</span></div>
+      <div class="stat"><b id="s-qr">0</b><span>QR Poster Scans</span></div>
+      <div class="stat"><b id="s-rate">0%</b><span>Tap Conversion</span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Day-to-Day Store Status (updates your live website immediately)</h2>
+    <div class="seg" id="statusSeg">
+      <button type="button" data-st="auto">Auto (by hours)</button>
+      <button type="button" data-st="open_override">Force Open Today</button>
+      <button type="button" data-st="closed_override">Closed Today</button>
+    </div>
+    <div style="margin-top:16px">
+      <div class="presets">
+        <button type="button" class="preset" data-note="🎉 Festive Offer: 15% off today! Message us on WhatsApp.">🎉 Festive Offer</button>
+        <button type="button" class="preset" data-note="🔥 Fresh batch just ready — order now while stocks last!">🔥 Fresh Batch Ready</button>
+        <button type="button" class="preset" data-note="🙏 Closed today for a family occasion. Back tomorrow morning!">🙏 Closed Today</button>
+        <button type="button" class="preset" data-note="">Clear Banner</button>
+      </div>
+      <input id="note" placeholder="Today's announcement banner (optional, e.g. Fresh samosas at 5 PM)">
+      <button class="btn" id="saveBtn" type="button">Save &amp; Update Live Website</button>
+      <div class="msg" id="msg"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Share with Customers</h2>
+    <div class="actions">
+      <button class="btn" id="copyBtn" type="button">Copy Website Link</button>
+      <a class="btn ghost" id="waShare" href="#" target="_blank">Share on WhatsApp Status</a>
+      <a class="btn ghost" id="dlBtn" href="#">Download HTML</a>
+      <a class="btn ghost" href="/">Create Another Website</a>
+    </div>
+  </section>
+</div>
+<script>
+const parts = location.pathname.split('/').filter(Boolean);
+const slug = parts[1] || '';
+const token = new URLSearchParams(location.search).get('token') || localStorage.getItem('shyft-owner-' + slug) || '';
+if (token) try { localStorage.setItem('shyft-owner-' + slug, token); } catch {}
+let curStatus = 'auto';
+
+async function load() {
+  const r = await fetch('/api/stats', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ slug, token }) });
+  const d = await r.json();
+  if (!r.ok) { document.getElementById('bname').textContent = 'Site not found'; return; }
+  document.getElementById('bname').textContent = d.name || slug;
+  const views = d.views || 0, wa = d.whatsappClicks || 0, qr = d.qrScans || 0;
+  const totalVisits = views + qr;
+  document.getElementById('s-views').textContent = views;
+  document.getElementById('s-wa').textContent = wa;
+  document.getElementById('s-qr').textContent = qr;
+  document.getElementById('s-rate').textContent = totalVisits ? Math.round((wa / totalVisits) * 100) + '%' : '0%';
+  curStatus = d.dailyStatus || 'auto';
+  syncSeg();
+  document.getElementById('note').value = d.dailyNote || '';
+  const liveUrl = location.origin + '/s/' + slug;
+  document.getElementById('viewSite').href = '/s/' + slug;
+  document.getElementById('qrPoster').href = '/s/' + slug + '/poster';
+  document.getElementById('dlBtn').href = '/s/' + slug + '?dl=1';
+  document.getElementById('waShare').href = 'https://wa.me/?text=' + encodeURIComponent('Visit ' + (d.name || 'our website') + ' online & message us directly: ' + liveUrl);
+  document.getElementById('copyBtn').onclick = () => {
+    navigator.clipboard?.writeText(liveUrl);
+    const m = document.getElementById('msg'); m.className = 'msg'; m.textContent = 'Copied ' + liveUrl;
+  };
+  if (!d.authorized) {
+    const m = document.getElementById('msg'); m.className = 'msg err';
+    m.textContent = 'Read-only preview: open this page from your Publish screen to save live changes.';
+  }
+}
+
+function syncSeg() {
+  document.querySelectorAll('#statusSeg button').forEach(b => b.classList.toggle('on', b.dataset.st === curStatus));
+}
+
+document.querySelectorAll('#statusSeg button').forEach(b => {
+  b.onclick = () => { curStatus = b.dataset.st; syncSeg(); };
+});
+document.querySelectorAll('.preset').forEach(b => {
+  b.onclick = () => { document.getElementById('note').value = b.dataset.note; };
+});
+
+document.getElementById('saveBtn').onclick = async () => {
+  const m = document.getElementById('msg'); m.className = 'msg'; m.textContent = 'Updating...';
+  const r = await fetch('/api/manage', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ slug, token, dailyStatus: curStatus, dailyNote: document.getElementById('note').value })
+  });
+  const d = await r.json();
+  if (!r.ok) { m.className = 'msg err'; m.textContent = d.error || 'Could not save.'; return; }
+  m.textContent = 'Live website updated!';
+};
+load();
+</script></body></html>

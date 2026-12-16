@@ -1,37 +1,55 @@
-# Shyft Studio Builder — AI website builder for business owners (no prompts)
+# Shyft Studio Builder — Zero-Prompt AI Website Builder for Business Owners
 
-## Run
+An AI-powered website builder built for non-tech-savvy business owners: **the system does the asking, the owner just taps**. Within ~2 minutes, a business walks away with a live, bilingual, mobile-ready website, pre-seeded catalog, WhatsApp order/booking cart, printable QR counter standee, and a day-to-day Owner Command Center.
+
+## Quick Start (Local)
+```bash
+npm install
+npm run seed     # optional: seeds demo-chai-house, demo-glow-salon, demo-care-clinic (also auto-seeded on boot)
+npm start        # http://localhost:3000
+npm test         # runs unit & integration test suite
 ```
-node seed.js     # creates demo site at /s/demo-chai-house
-node server.js   # http://localhost:3000   (Node 18+, zero npm dependencies)
-ANTHROPIC_API_KEY=... node server.js   # optional: Claude writes the copy
+
+Optional AI Copy Providers (works 100% offline/zero-key via the built-in industry synthesizer if unset):
+```bash
+ANTHROPIC_API_KEY=... npm start
+# or GEMINI_API_KEY=... npm start
+# or OPENAI_API_KEY=... npm start
 ```
 
-## Architecture decisions
-- **System asks, owner taps.** `engine.js` is a gap-driven planner over weighted slots. It always asks the highest-value missing slot, adapts options to the industry (chips, not text), validates input, and drives the progress bar from slot weights.
-- **LLM where judgment is needed, code where it must be reliable.** Claude writes headline/sub/about only. Output is JSON-schema checked, has a 12s timeout, and falls back to deterministic templates, so the product never fails because a model did.
-- **Renderer is pure.** `render.js` turns profile + copy into one self-contained HTML file (no JS framework, no build) — hostable anywhere, downloadable by the owner, SEO meta included.
-- **Day-to-day operation.** Sessions persist server-side and the browser remembers its session ID (resume after closing the tab), atomic JSON writes, per-IP rate limiting, body-size caps, friendly errors that say how to fix things.
-- **Handover.** Live URL, WhatsApp share, HTML download; every CTA on the site opens the owner's WhatsApp.
+## Architecture Decisions & AI Engineering Design
 
-## Templates and editing
-Three templates (Classic, Menu, Gallery). Owners can edit text, colour, photos, products and contact details.
+1. **Gap-Driven Adaptive Planner (`engine.js`, `catalog.js`)**
+   - Weighted slot model (`identity`, `offering`, `trust`, `conversion`) asks the highest-value missing slot next and adapts options to the selected business mode (`food` / `retail` vs `booking` / `service`).
+   - Computes a live **Site Readiness Score** and unlocks **"Skip to Studio"** at >=70% once core identity + WhatsApp conversion slots are filled.
+   - Auto-seeds a **Starter Catalog** (realistic priced items/services per industry) and quick signature chips so owners never face a blank page or write descriptions from scratch.
+   - Exposes an optional **"AI Brain" Trace** drawer in the studio so technical reviewers can inspect slot selection rationale, queue order, Design DNA pairing, and synthesis latency.
 
-## Stack and why
-Node `http` + vanilla JS. Production uses PostgreSQL (`DATABASE_URL`) through `pg`; local development falls back to an atomic JSON file.
+2. **Tiered AI Copy Synthesis with Strict Guardrails (`engine.js`)**
+   - **During live interview preview**: runs deterministic zero-latency synthesis (`previewOnly: true`) so every tap updates the live iframe in milliseconds without burning LLM tokens or latency.
+   - **In Studio / Copy Refresh / Publish**: invokes `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, or `OPENAI_API_KEY` (with 12s `AbortSignal.timeout`), extracts JSON safely, validates field types and character bounds, and falls back seamlessly to the tone-aware local synthesizer (`warm`, `crisp`, `festive`).
 
-## Known limitations
-Owner OTP login and role-based editor access are not yet implemented. Photo uploads are currently stored inline as image data in the profile; production should move these to object storage (Cloudinary or S3). Analytics currently count public page views and WhatsApp link taps; protect the stats endpoint with owner authentication before exposing owner dashboards.
+3. **Deterministic Design DNA + Bespoke SVG Fallback (`dna.js`, `render.js`)**
+   - Combines `vibe` + `name` + `industry` + `look` counter into curated Google Font pairings, contrast-safe palettes, corner radii, hero compositions, and section ordering across **4 templates** (`Classic`, `Menu`, `Gallery`, `Spotlight`).
+   - When an owner has no photos ready, `render.js` generates bespoke layered SVG hero artwork using their brand palette, monogram, and signature callout — eliminating ugly empty boxes.
+   - Outputs a **single self-contained HTML file** (zero JS frameworks, inline CSS/JS, LocalBusiness JSON-LD, Google Maps directions, English/Hindi toggle, live IST open/closed badge, and WhatsApp order/booking cart).
 
-## AI tool usage
-Built with Claude; add your exported chat history alongside this repo.
+4. **Day-to-Day Operations & Handover (`server.js`, `public/manage.html`, `poster.js`)**
+   - **Owner Command Center (`/manage/:slug?token=...`)**: protected by a per-site `ownerToken` generated on publish. Owners can flip **Open / Closed Today** overrides, post 1-tap announcement banners (e.g. festive offers), and view **Website Views**, **WhatsApp Taps**, **QR Poster Scans**, and **Tap Conversion %**.
+   - **Printable Counter Poster (`/s/:slug/poster`)**: A5/A4 print-ready QR standee linking to `/s/:slug?src=qr` so counter scans are attributed separately.
+   - **Auto-seeded Live Demos**: `/s/demo-chai-house`, `/s/demo-glow-salon`, and `/s/demo-care-clinic` auto-seed on startup across both local JSON and PostgreSQL storage.
+
+## Stack & Why
+- **Backend**: Native Node.js `http` server + `pg` (minimal dependencies, fast cold starts on Render, explicit rate limiting, ETag + gzip compression, prototype-safe lookups).
+- **Storage**: PostgreSQL (`DATABASE_URL`) in production via Render Blueprint (`render.yaml`), falling back cleanly to atomic temp-file-rename JSON (`data/db.json`) locally.
+- **Frontend**: Zero-build vanilla HTML/CSS/JS with Desktop/Mobile live device preview, Web Speech API voice input, and client-side canvas image compression.
+
+## Known Limitations
+- **Image storage**: Owner-uploaded hero/product photos are compressed client-side and stored inline as base64 data URLs in the site profile; production scale should offload uploads to S3 or Cloudinary.
+- **Auth**: Owner access uses a high-entropy magic token (`ownerToken`) persisted in URL/localStorage rather than SMS/WhatsApp OTP login.
+- **Translation scope**: The English/Hindi toggle translates core navigation, section headings, and contact labels; owner-entered menu item names remain in the language entered.
 
 ## Deploy (Render)
-Push to GitHub, then Render → New → Blueprint (uses `render.yaml`). The blueprint provisions a paid persistent PostgreSQL database and injects `DATABASE_URL`; do not remove this database or replace it with a free ephemeral disk.
-Optional env var: `ANTHROPIC_API_KEY` (without it, copy falls back to templates). Health check: `/healthz`.
-Docker: `docker build -t shyft . && docker run -p 3000:3000 shyft`. Tests: `npm test`.
-
-## What makes it different
-- Design DNA: vibe and business name choose fonts, colour, hero layout and section order; owners can reshuffle.
-- Live open/closed status (India time), WhatsApp order list, printable QR counter poster at `/s/<slug>/poster` (loads qrcodejs from cdnjs).
-- Published sites, sessions, and analytics are stored in PostgreSQL when `DATABASE_URL` is configured. Local runs use `data/db.json` only as a development fallback.
+1. Push to GitHub and deploy via `render.yaml` Blueprint (provisions managed PostgreSQL + Node 22 web service).
+2. Optional: set `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, or `OPENAI_API_KEY` in Render environment variables.
+3. Verify `/healthz` returns `{"ok":true,...}`.

@@ -1,23 +1,15 @@
-# Shyft Studio Builder – repair notes
+# Shyft Studio Builder – Enhanced AI Engineering Release
 
-## Included in this update
-- Added PostgreSQL-backed persistent storage when `DATABASE_URL` is configured.
-- Kept the atomic JSON file as a local-development fallback only.
-- Updated the Render Blueprint to provision PostgreSQL and connect it to the web service.
-- Added public-site view and WhatsApp-click event counting, stored with each published site.
-- Added a Hindi/English toggle for key generated-site navigation and contact labels.
-- Added a regression test for analytics event counting.
-
-## Not included yet (requires provider credentials and a security design)
-- Owner email/WhatsApp OTP authentication and protected owner dashboard.
-- Cloud image storage (Cloudinary/S3). Existing photos remain inline in profile data and should be migrated before large-scale use.
-- Full Hindi translation of owner-entered business copy and all generated content. The current toggle translates the core interface labels only.
-
-## Deployment
-1. Commit and push the updated `shyft/` folder.
-2. In Render, create/update the service from `render.yaml` (Blueprint).
-3. Confirm the PostgreSQL database is provisioned and `DATABASE_URL` is present in the web service environment.
-4. Deploy, then open `/healthz`; it should return `ok: true` and log `storage: postgres` in Render logs.
-5. Keep the database attached. Do not rely on Render's ephemeral filesystem for published data.
-
-The Render Blueprint uses a paid PostgreSQL plan. A free web service alone does not provide durable file storage.
+## Summary of Enhancements
+- **Fixed Builder UI CSS Override**: Removed the flattening override in `public/index.html` and upgraded the builder into a glassmorphic studio with Desktop/Mobile live device framing, Readiness dimension pills, Voice input (`🎤`), 1-click sample loader, and confetti publish celebration.
+- **Added "AI Brain" Live Inspector**: Toggleable engineering trace drawer showing the gap-driven planner's selected slot, information-gain rationale, missing slot queue, Design DNA pairing, and copy synthesizer source/latency.
+- **Upgraded Adaptive Planner & Multi-Provider Copy Pipeline (`engine.js`, `catalog.js`)**:
+  - Added conditional `fulfillment` slot adapting to industry mode (`food`/`retail` vs `booking`/`service`).
+  - Added >=70% Site Readiness early-publish path and auto-seeded priced starter catalogs for all 21 industries.
+  - Added multi-provider LLM copy synthesis (`ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `OPENAI_API_KEY`) with tone modes (`warm`, `crisp`, `festive`), safe JSON extraction, schema validation, and fast `previewOnly` deterministic synthesis during step-by-step previews.
+- **Elevated Rendered Sites (`render.js`, `dna.js`, `live.js`, `poster.js`)**:
+  - Added 4th template (`Spotlight`), bespoke SVG hero artwork fallback, sticky glass header, scroll-reveal animations, Google Maps directions link, floating WhatsApp FAB, and industry-aware Order vs Booking cart messaging.
+  - Upgraded QR counter standee poster with `?src=qr` attribution tracking.
+- **Day-to-Day Owner Command Center (`public/manage.html`, `server.js`)**:
+  - Added token-protected `/manage/:slug` dashboard for live Open/Closed today overrides, 1-tap announcement banners, and Views / WhatsApp Taps / QR Scans conversion metrics.
+  - Added automatic startup seeding of 3 live showcase sites (`demo-chai-house`, `demo-glow-salon`, `demo-care-clinic`).
