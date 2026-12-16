@@ -37,7 +37,7 @@ function show(n,err){const c=$('#card');$('#bar').style.width=(n?n.progress:100)
  $('#pill').textContent=`${Math.max(1,Math.ceil((n.total-n.step+1)/4))} min left`;
  c.innerHTML=`<div class="q in"><div class="step">Question ${n.step} of ${n.total}</div><h1>${n.q}</h1>${n.opts?`<div class="chips">${n.opts.map((o,i)=>`<button class="chip" style="--i:${i}" data-v="${o.v.replace(/"/g,'&quot;')}">${o.t}</button>`).join('')}</div>`:`<input id="in" placeholder="${n.ph||''}" autocomplete="off" autofocus>`}${n.kind==='multi'||n.kind==='text'?'<br><button class="go" id="go">Continue</button>':''}<div class="err" id="err">${err||''}</div></div>`;
  c.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{if(n.kind==='multi'){b.classList.toggle('on');sel=[...c.querySelectorAll('.chip.on')].map(x=>x.dataset.v)}else submit(n.key,b.dataset.v,b)});
- const g=$('#go');if(g)g.onclick=()=>submit(n.key,n.kind==='multi'?sel:$('#in').value);const i=$('#in');if(i)i.onkeydown=e=>e.key==='Enter'&&g.click();magnet(c)}
+ const g=$('#go');if(g)g.onclick=()=>submit(n.key,n.kind==='multi'?sel:$('#in').value);const i=$('#in');if(i)i.onkeydown=e=>{if(e.key==='Enter')g.click()};if(i)setTimeout(()=>i.focus({preventScroll:true}),50);magnet(c)}
 async function submit(key,val,el){if(el)el.classList.add('on');$('.q').classList.replace('in','out');await new Promise(r=>setTimeout(r,240));
  const r=await api('answer',{id,key,value:val});if(!r.ok&&r.d.next===undefined)return $('#card').innerHTML='<h1>Session expired.</h1><button class="go" onclick="location.reload()">Start again</button>';
  show(r.d.next,r.ok?'':r.d.error);if(r.ok&&r.d.profile.industry)preview()}
