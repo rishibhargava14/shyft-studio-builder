@@ -1,0 +1,34 @@
+// Zero-dependency server. State is server-side (resumable): owners can close the tab and continue tomorrow.
+const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
+const E=require('./engine'),render=require('./render'),DB=path.join(__dirname,'data/db.json');
+const load=()=>{try{return JSON.parse(fs.readFileSync(DB))}catch{return{sessions:{},sites:{}}}};
+let db=load(); const save=()=>{fs.writeFileSync(DB+'.tmp',JSON.stringify(db,null,1));fs.renameSync(DB+'.tmp',DB)}; // atomic write
+const body=r=>new Promise(res=>{let b='';r.on('data',c=>{b+=c;if(b.length>1e5)r.destroy()});r.on('end',()=>{try{res(JSON.parse(b||'{}'))}catch{res({})}})});
+const json=(s,c,d)=>{s.writeHead(c,{'content-type':'application/json'});s.end(JSON.stringify(d))};
+const slug=n=>n.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,30)+'-'+crypto.randomBytes(2).toString('hex');
+const rate=new Map(); const limited=ip=>{const n=(rate.get(ip)||0)+1;rate.set(ip,n);return n>300}; setInterval(()=>rate.clear(),6e4).unref();
+const zlib=require('zlib');const log=(o)=>console.log(JSON.stringify({t:new Date().toISOString(),...o}));
+const html=(q,s,str,h={})=>{const et='"'+crypto.createHash('md5').update(str).digest('hex').slice(0,16)+'"';if(q.headers['if-none-match']===et){s.writeHead(304);return s.end()}
+ const gz=/gzip/.test(q.headers['accept-encoding']||'');s.writeHead(200,{'content-type':'text/html; charset=utf-8',etag:et,'cache-control':'no-cache',...(gz?{'content-encoding':'gzip',vary:'accept-encoding'}:{}),...h});s.end(gz?zlib.gzipSync(str):str)};
+const srv=http.createServer(async(q,s)=>{ try{
+  const rid=crypto.randomBytes(4).toString('hex'),t0=Date.now();s.setHeader('x-request-id',rid);s.setHeader('x-content-type-options','nosniff');s.setHeader('referrer-policy','strict-origin-when-cross-origin');s.setHeader('x-frame-options','SAMEORIGIN');
+  s.on('finish',()=>log({rid,m:q.method,u:q.url.split('?')[0],st:s.statusCode,ms:Date.now()-t0}));
+  if(q.url==='/healthz')return json(s,200,{ok:true,sites:Object.keys(db.sites).length,up:Math.round(process.uptime())});
+  if(limited(q.socket.remoteAddress)) return json(s,429,{error:'Slow down a little.'});
+  const u=new URL(q.url,'http://x'),p=u.pathname;
+  if(p==='/api/start'&&q.method==='POST'){const id=crypto.randomUUID();db.sessions[id]={profile:{},t:Date.now()};save();return json(s,200,{id,next:E.next({})})}
+  if(p==='/api/answer'&&q.method==='POST'){const b=await body(q),ss=db.sessions[b.id];if(!ss)return json(s,404,{error:'Session expired — start again.'});
+    try{ss.profile=E.answer(ss.profile,b.key,b.value)}catch(e){return json(s,422,{error:e.message,next:E.next(ss.profile)})} save();
+    const n=E.next(ss.profile);return json(s,200,{next:n,profile:ss.profile,preview:null})}
+  if(p==='/api/preview'&&q.method==='POST'){const b=await body(q);const ss=db.sessions[b.id];return ss?json(s,200,{html:await prev(ss.profile,b.tpl)}):json(s,404,{})}
+  if(p==='/api/publish'&&q.method==='POST'){const b=await body(q),ss=db.sessions[b.id];if(!ss||E.next(ss.profile))return json(s,400,{error:'Finish the questions first.'});
+    const c=await E.copy(ss.profile);ss.slug=ss.slug||slug(ss.profile.name);db.sites[ss.slug]={html:render(ss.profile,c,{tpl:b.tpl}),tpl:b.tpl||'aurora',at:Date.now(),copySource:c.source};save();return json(s,200,{url:'/s/'+ss.slug,slug:ss.slug,copy:c.source})}
+  if(p.startsWith('/s/')){const x=db.sites[p.slice(3)];if(!x){s.writeHead(404);return s.end('Site not found')}
+    return html(q,s,x.html,u.searchParams.has('dl')?{'content-disposition':`attachment; filename="${p.slice(3)}.html"`}:{})}
+  const f=path.join(__dirname,'public',p==='/'?'index.html':p.replace(/\.\./g,''));
+  if(fs.existsSync(f)&&fs.statSync(f).isFile())return html(q,s,fs.readFileSync(f,'utf8'))
+  s.writeHead(404);s.end('Not found');
+}catch(e){console.error(e);log({err:e.message});json(s,500,{error:'Something went wrong on our side. Your answers are saved.'})}});
+srv.listen(process.env.PORT||3000,()=>log({msg:'listening',port:process.env.PORT||3000}));
+for(const sg of['SIGTERM','SIGINT'])process.on(sg,()=>{log({msg:'shutting down'});srv.close(()=>{save();process.exit(0)});setTimeout(()=>process.exit(1),5000).unref()});
+async function prev(p,tpl){const C=require('./catalog');const f={name:'Your Business',city:'Your City',services:['Service'],vibe:'warm',hours:'—',years:'1–5 years',phone:'9999999999',...p};return render(f,await E.copy(f),{tpl})}

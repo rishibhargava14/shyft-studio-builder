@@ -1,0 +1,13 @@
+{
+  "name": "shyft-studio-builder",
+  "version": "1.0.0",
+  "description": "AI website builder for business owners: the system asks, the owner taps.",
+  "private": true,
+  "scripts": {
+    "start": "[ -f data/db.json ] || node seed.js; node server.js",
+    "seed": "node seed.js",
+    "test": "node --test test.js"
+  },
+  "engines": { "node": ">=22" },
+  "license": "MIT"
+}
