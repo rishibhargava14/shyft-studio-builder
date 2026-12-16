@@ -4,10 +4,15 @@
   "description": "AI website builder for business owners: the system asks, the owner taps.",
   "private": true,
   "scripts": {
-    "start": "[ -f data/db.json ] || node seed.js; node server.js",
+    "start": "node server.js",
     "seed": "node seed.js",
     "test": "node --test test.js"
   },
-  "engines": { "node": ">=22" },
-  "license": "MIT"
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "pg": "^8.16.3"
+  }
 }

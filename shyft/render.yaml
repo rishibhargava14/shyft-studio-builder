@@ -1,13 +1,23 @@
+databases:
+  - name: shyft-studio-db
+    databaseName: shyft
+    user: shyft
+    plan: basic-256mb
+
 services:
   - type: web
     name: shyft-studio-builder
     runtime: node
     plan: free
-    buildCommand: echo "no build step"
+    buildCommand: npm install
     startCommand: npm start
     healthCheckPath: /healthz
     envVars:
       - key: NODE_VERSION
         value: 22
+      - key: DATABASE_URL
+        fromDatabase:
+          name: shyft-studio-db
+          property: connectionString
       - key: ANTHROPIC_API_KEY
         sync: false

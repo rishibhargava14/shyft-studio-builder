@@ -16,3 +16,12 @@ t('server: full flow, poster, and prototype keys are safe',async()=>{const fs=re
   while(n)n=(await post('answer',{id,key:n.key,value:ans[n.key]})).next;
   const pub=await post('publish',{id});a.match(pub.slug,/^site-/);a.equal((await fetch(u+pub.url+'/poster')).status,200);
   a.equal((await fetch(u+'/s/constructor')).status,404)}finally{srv.kill()}});
+
+t('published site analytics count views and WhatsApp taps',async()=>{const fs=require('fs'),os=require('os'),path=require('path'),{spawn}=require('child_process');
+ const d=fs.mkdtempSync(path.join(os.tmpdir(),'shyft-'));fs.cpSync(__dirname,d,{recursive:true,filter:f=>!f.endsWith('db.json')});fs.mkdirSync(path.join(d,'data'),{recursive:true});fs.writeFileSync(path.join(d,'data/db.json'),JSON.stringify({sessions:{},sites:{'analytics-demo':{html:'<h1>Demo</h1>',name:'Demo',views:0,whatsappClicks:0}}}));
+ const port=4100+process.pid%80,srv=spawn(process.execPath,['server.js'],{cwd:d,env:{...process.env,PORT:port,ANTHROPIC_API_KEY:''}});
+ try{await new Promise((resolve,reject)=>{let timer=setTimeout(()=>reject(Error('server timeout')),5000);srv.stdout.on('data',x=>{if(String(x).includes('listening')){clearTimeout(timer);resolve()}})});const u='http://localhost:'+port;const post=(p,b)=>fetch(u+p,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)});
+ const site='analytics-demo';
+ await post('/api/track',{slug:site,event:'view'});await post('/api/track',{slug:site,event:'whatsapp'});const stats=await (await post('/api/stats',{slug:site})).json();a.equal(stats.views,1);a.equal(stats.whatsappClicks,1);
+ }finally{srv.kill()}});
+t('published renderer includes bilingual labels and analytics tracking hook',async()=>{const p={industry:'cafe',name:'X',city:'Pune',services:['Chai'],years:'1–5 years',hours:'h',phone:'9822012345'};const h=R(p,await E.copy(p),{slug:'x-demo'});a.ok(h.includes('id="lang"'));a.ok(h.includes('data-hi="हमसे मिलें"'));a.ok(h.includes("event:'view'"));a.ok(h.includes('x-demo'))});

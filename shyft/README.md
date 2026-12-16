@@ -18,20 +18,20 @@ ANTHROPIC_API_KEY=... node server.js   # optional: Claude writes the copy
 Three templates (Classic, Menu, Gallery). Owners can edit text, colour, photos, products and contact details.
 
 ## Stack and why
-Node `http` + vanilla JS: runs anywhere in one command, easy to read in the review call. JSON store is a deliberate stand-in for Postgres/SQLite.
+Node `http` + vanilla JS. Production uses PostgreSQL (`DATABASE_URL`) through `pg`; local development falls back to an atomic JSON file.
 
 ## Known limitations
-JSON file storage (single process); no logo upload; no login (editing works only in the same browser); subdomain URL is cosmetic (path-based locally); category list is fixed (21 industries); template fallback copy is generic.
+Owner OTP login and role-based editor access are not yet implemented. Photo uploads are currently stored inline as image data in the profile; production should move these to object storage (Cloudinary or S3). Analytics currently count public page views and WhatsApp link taps; protect the stats endpoint with owner authentication before exposing owner dashboards.
 
 ## AI tool usage
 Built with Claude; add your exported chat history alongside this repo.
 
 ## Deploy (Render)
-Push to GitHub, then Render → New → Blueprint (uses `render.yaml`) or New → Web Service with start command `npm start`.
+Push to GitHub, then Render → New → Blueprint (uses `render.yaml`). The blueprint provisions a paid persistent PostgreSQL database and injects `DATABASE_URL`; do not remove this database or replace it with a free ephemeral disk.
 Optional env var: `ANTHROPIC_API_KEY` (without it, copy falls back to templates). Health check: `/healthz`.
 Docker: `docker build -t shyft . && docker run -p 3000:3000 shyft`. Tests: `npm test`.
 
 ## What makes it different
 - Design DNA: vibe and business name choose fonts, colour, hero layout and section order; owners can reshuffle.
 - Live open/closed status (India time), WhatsApp order list, printable QR counter poster at `/s/<slug>/poster` (loads qrcodejs from cdnjs).
-- Note: Render's free plan has an ephemeral disk, so published sites are lost on restart or redeploy. Production needs a real database.
+- Published sites, sessions, and analytics are stored in PostgreSQL when `DATABASE_URL` is configured. Local runs use `data/db.json` only as a development fallback.
