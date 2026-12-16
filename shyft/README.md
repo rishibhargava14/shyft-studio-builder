@@ -30,3 +30,8 @@ Built with Claude; add your exported chat history alongside this repo.
 Push to GitHub, then Render → New → Blueprint (uses `render.yaml`) or New → Web Service with start command `npm start`.
 Optional env var: `ANTHROPIC_API_KEY` (without it, copy falls back to templates). Health check: `/healthz`.
 Docker: `docker build -t shyft . && docker run -p 3000:3000 shyft`. Tests: `npm test`.
+
+## What makes it different
+- Design DNA: vibe and business name choose fonts, colour, hero layout and section order; owners can reshuffle.
+- Live open/closed status (India time), WhatsApp order list, printable QR counter poster at `/s/<slug>/poster` (loads qrcodejs from cdnjs).
+- Note: Render's free plan has an ephemeral disk, so published sites are lost on restart or redeploy. Production needs a real database.

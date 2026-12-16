@@ -61,12 +61,12 @@ async function look(){$('#pill').textContent='Edit';const d=await send({});if(!d
 <details><summary>Products / menu</summary>${field('listTitle','Section title',P.listTitle)}<div id="items"></div><button class="s" id="add">Add item</button></details>
 <details><summary>Contact</summary>${field('address','Full address',P.address)}${field('city','Area, city',P.city)}${field('hours','Opening hours',P.hours)}${field('phone','WhatsApp number',P.phone)}${field('instagram','Instagram',P.instagram)}</details>
 <p id="msg" role="status"></p><button class="go" id="pub">Publish website</button> <button class="go ghost" onclick="store('');location.reload()">Start a new site</button></div>`;
- $('#tp').value=tpl;$('#tp').onchange=e=>{tpl=e.target.value;send(all())};
+ $('#tp').value=tpl;$('#tp').insertAdjacentHTML('afterend','<button type="button" class="chip" id="lk" style="opacity:1;animation:none">Try another look</button>');$('#lk').onclick=()=>{P.look=(P.look||0)+1;send({...all(),look:P.look})};$('#tp').onchange=e=>{tpl=e.target.value;send(all())};
  $('#col').oninput=e=>later(()=>({...all(),accent:e.target.value}));if(P.accent)$('#col').dataset.k='accent';$('#col').onchange=e=>e.target.dataset.k='accent';
  $('#hero').onchange=async e=>{P.hero=await shrink(e.target.files[0]);send(all())};
  document.querySelectorAll('input[data-k],textarea[data-k]').forEach(x=>x[['name','city'].includes(x.dataset.k)?'onchange':'oninput']=()=>later(all));
  $('#add').onclick=()=>{if(P.products.length<12){P.products.push({name:'New item'});items();later(all)}};items();
  $('#pub').onclick=async()=>{clearTimeout(tm);if(await send(all()))finish()}}
-async function finish(){const r=await api('publish',{id,tpl});if(!r.ok)return $('#msg').textContent=r.d.error;$('#card').innerHTML=`<div class="q in"><h1>Your website is live.</h1><div class="url">${location.origin}${r.d.url}</div><div class="row"><a class="go" href="${r.d.url}" target="_blank">Open my website</a><button class="go ghost" onclick="look()">Edit again</button><a class="go ghost" href="${r.d.url}?dl=1">Download</a></div></div>`;$('#pill').textContent='Live'}
+async function finish(){const r=await api('publish',{id,tpl});if(!r.ok)return $('#msg').textContent=r.d.error;$('#card').innerHTML=`<div class="q in"><h1>Your website is live.</h1><div class="url">${location.origin}${r.d.url}</div><div class="row"><a class="go" href="${r.d.url}" target="_blank">Open my website</a><button class="go ghost" onclick="look()">Edit again</button><a class="go ghost" href="${r.d.url}?dl=1">Download</a><a class="go ghost" href="${r.d.url}/poster" target="_blank">Print QR poster</a></div></div>`;$('#pill').textContent='Live'}
 if(!matchMedia('(prefers-reduced-motion:reduce)').matches||1)start();
 </script></body></html>
