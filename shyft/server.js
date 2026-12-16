@@ -3,7 +3,7 @@ const http=require('http'),fs=require('fs'),path=require('path'),crypto=require(
 const E=require('./engine'),render=require('./render'),edit=require('./edit'),DB=path.join(__dirname,'data/db.json');
 const load=()=>{try{return JSON.parse(fs.readFileSync(DB))}catch{return{sessions:{},sites:{}}}};
 let db=load(); const save=()=>{fs.writeFileSync(DB+'.tmp',JSON.stringify(db,null,1));fs.renameSync(DB+'.tmp',DB)}; // atomic write
-const body=r=>new Promise(res=>{let b='';r.on('data',c=>{b+=c;if(b.length>6e6)r.destroy()});r.on('end',()=>{try{res(JSON.parse(b||'{}'))}catch{res({})}})});
+const body=r=>new Promise(res=>{let b='';r.on('data',c=>{b+=c;if(b.length>6e6)r.destroy()});r.on('end',()=>{try{res(JSON.parse(b||'{}')||{})}catch{res({})}})});
 const json=(s,c,d)=>{s.writeHead(c,{'content-type':'application/json'});s.end(JSON.stringify(d))};
 const slug=n=>n.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,30)+'-'+crypto.randomBytes(2).toString('hex');
 const rate=new Map(); const limited=ip=>{const n=(rate.get(ip)||0)+1;rate.set(ip,n);return n>300}; setInterval(()=>rate.clear(),6e4).unref();
@@ -14,14 +14,16 @@ const srv=http.createServer(async(q,s)=>{ try{
   const rid=crypto.randomBytes(4).toString('hex'),t0=Date.now();s.setHeader('x-request-id',rid);s.setHeader('x-content-type-options','nosniff');s.setHeader('referrer-policy','strict-origin-when-cross-origin');s.setHeader('x-frame-options','SAMEORIGIN');
   s.on('finish',()=>log({rid,m:q.method,u:q.url.split('?')[0],st:s.statusCode,ms:Date.now()-t0}));
   if(q.url==='/healthz')return json(s,200,{ok:true,sites:Object.keys(db.sites).length,up:Math.round(process.uptime())});
-  if(limited(q.socket.remoteAddress)) return json(s,429,{error:'Slow down a little.'});
+  if(limited(String(q.headers['x-forwarded-for']||q.socket.remoteAddress).split(',')[0].trim())) return json(s,429,{error:'Slow down a little.'});
   const u=new URL(q.url,'http://x'),p=u.pathname;
   if(p==='/api/start'&&q.method==='POST'){const id=crypto.randomUUID();db.sessions[id]={profile:{},t:Date.now()};save();return json(s,200,{id,next:E.next({})})}
+  if(p==='/api/resume'&&q.method==='POST'){const b=await body(q),ss=db.sessions[b.id];return ss?json(s,200,{next:E.next(ss.profile),profile:ss.profile}):json(s,404,{})}
   if(p==='/api/answer'&&q.method==='POST'){const b=await body(q),ss=db.sessions[b.id];if(!ss)return json(s,404,{error:'Session expired — start again.'});
     try{ss.profile=E.answer(ss.profile,b.key,b.value)}catch(e){return json(s,422,{error:e.message,next:E.next(ss.profile)})} save();
     const n=E.next(ss.profile);return json(s,200,{next:n,profile:ss.profile,preview:null})}
   if(p==='/api/edit'&&q.method==='POST'){const b=await body(q),ss=db.sessions[b.id];if(!ss||E.next(ss.profile))return json(s,404,{error:'Session expired.'});
-    ss.copy=ss.copy||await E.copy(ss.profile);ss.profile=edit(ss.profile,b.edits);if(b.tpl)ss.tpl=b.tpl;save();return json(s,200,{profile:ss.profile,copy:ss.copy,tpl:ss.tpl||'classic',html:render(ss.profile,ss.copy,{tpl:ss.tpl})})}
+    const old=ss.profile;ss.profile=edit(old,b.edits);
+    if(!ss.copy||old.name!==ss.profile.name||old.city!==ss.profile.city){const{industry,name,city,services,vibe,hours,years}=ss.profile;ss.copy=await E.copy({industry,name,city,services,vibe,hours,years})}if(b.tpl)ss.tpl=b.tpl;save();return json(s,200,{profile:ss.profile,copy:ss.copy,tpl:ss.tpl||'classic',html:render(ss.profile,ss.copy,{tpl:ss.tpl})})}
   if(p==='/api/preview'&&q.method==='POST'){const b=await body(q);const ss=db.sessions[b.id];return ss?json(s,200,{html:await prev(ss.profile,b.tpl)}):json(s,404,{})}
   if(p==='/api/publish'&&q.method==='POST'){const b=await body(q),ss=db.sessions[b.id];if(!ss||E.next(ss.profile))return json(s,400,{error:'Finish the questions first.'});
     const c=ss.copy||await E.copy(ss.profile);ss.slug=ss.slug||slug(ss.profile.name);db.sites[ss.slug]={html:render(ss.profile,c,{tpl:b.tpl}),tpl:b.tpl||'classic',at:Date.now(),copySource:c.source};save();return json(s,200,{url:'/s/'+ss.slug,slug:ss.slug,copy:c.source})}

@@ -11,15 +11,17 @@ ANTHROPIC_API_KEY=... node server.js   # optional: Claude writes the copy
 - **System asks, owner taps.** `engine.js` is a gap-driven planner over weighted slots. It always asks the highest-value missing slot, adapts options to the industry (chips, not text), validates input, and drives the progress bar from slot weights.
 - **LLM where judgment is needed, code where it must be reliable.** Claude writes headline/sub/about only. Output is JSON-schema checked, has a 12s timeout, and falls back to deterministic templates, so the product never fails because a model did.
 - **Renderer is pure.** `render.js` turns profile + copy into one self-contained HTML file (no JS framework, no build) — hostable anywhere, downloadable by the owner, SEO meta included.
-- **Day-to-day operation.** Sessions persist server-side (resume after closing the tab), atomic JSON writes, per-IP rate limiting, body-size caps, friendly errors that say how to fix things.
+- **Day-to-day operation.** Sessions persist server-side and the browser remembers its session ID (resume after closing the tab), atomic JSON writes, per-IP rate limiting, body-size caps, friendly errors that say how to fix things.
 - **Handover.** Live URL, WhatsApp share, HTML download; every CTA on the site opens the owner's WhatsApp.
-- **Motion.** Spring-eased chips/buttons, question-card transitions, animated progress, one orchestrated hero reveal on the generated site, `prefers-reduced-motion` respected.
+
+## Templates and editing
+Three templates (Classic, Menu, Gallery). Owners can edit text, colour, photos, products and contact details.
 
 ## Stack and why
 Node `http` + vanilla JS: runs anywhere in one command, easy to read in the review call. JSON store is a deliberate stand-in for Postgres/SQLite.
 
 ## Known limitations
-JSON file storage (single process); no image upload or logo step; no auth/edit-after-publish; subdomain URL is cosmetic (path-based locally); category list is fixed (21 industries); template fallback copy is generic.
+JSON file storage (single process); no logo upload; no login (editing works only in the same browser); subdomain URL is cosmetic (path-based locally); category list is fixed (21 industries); template fallback copy is generic.
 
 ## AI tool usage
 Built with Claude; add your exported chat history alongside this repo.

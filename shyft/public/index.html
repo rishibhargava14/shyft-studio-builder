@@ -34,7 +34,8 @@ const api=(p,b)=>fetch('/api/'+p,{method:'POST',headers:{'content-type':'applica
 addEventListener('pointermove',e=>{document.body.style.setProperty('--x',e.clientX+'px');document.body.style.setProperty('--y',e.clientY+'px')});
 const st=$('#stage');st.addEventListener('pointermove',e=>{const r=st.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;st.style.setProperty('--ry',x*3+'deg');st.style.setProperty('--rx',-y*3+'deg')});st.addEventListener('pointerleave',()=>{st.style.setProperty('--ry','0deg');st.style.setProperty('--rx','0deg')});
 function magnet(root){root.querySelectorAll('.go').forEach(b=>{b.onpointermove=e=>{const r=b.getBoundingClientRect();b.style.transform=`translate(${(e.clientX-r.left-r.width/2)*.18}px,${(e.clientY-r.top-r.height/2)*.28}px) scale(1.04)`};b.onpointerleave=()=>b.style.transform=''})}
-async function start(){const r=await api('start');id=r.d.id;show(r.d.next)}
+const store=(v)=>{try{if(v===undefined)return localStorage.getItem('shyft-id');v?localStorage.setItem('shyft-id',v):localStorage.removeItem('shyft-id')}catch{}};
+async function start(){id=store();if(id){const r=await api('resume',{id});if(r.ok){show(r.d.next);if(r.d.next&&r.d.profile.industry)preview();return}}const r=await api('start');id=r.d.id;store(id);show(r.d.next)}
 function show(n,err){const c=$('#card');$('#bar').style.width=(n?n.progress:100)+'%';if(!n)return look();sel=[];
  $('#pill').textContent=`${Math.max(1,Math.ceil((n.total-n.step+1)/4))} min left`;
  c.innerHTML=`<div class="q in"><div class="step">Question ${n.step} of ${n.total}</div><h1>${n.q}</h1>${n.opts?`<div class="chips">${n.opts.map((o,i)=>`<button class="chip" style="--i:${i};--c:${o.c||['#4F46E5','#C026D3','#E11D48','#C2410C','#0F766E'][i%5]}" data-v="${o.v.replace(/"/g,'&quot;')}">${o.t}</button>`).join('')}</div>`:`<input id="in" placeholder="${n.ph||''}" autocomplete="off" autofocus>`}${n.kind==='multi'||n.kind==='text'?'<br><button class="go" id="go">Continue</button>':''}<div class="err" id="err">${err||''}</div></div>`;
@@ -56,14 +57,14 @@ function items(){$('#items').innerHTML=P.products.map((p,i)=>`<div class="item" 
 async function look(){$('#pill').textContent='Edit';const d=await send({});if(!d)return;P=d.profile;tpl=d.tpl;P.products=P.products||P.services.map(n=>({name:n}));const c=d.copy;
  $('#card').innerHTML=`<div class="ed"><h1>Make it yours.</h1>
 <details open><summary>Design</summary><label>Template<select id="tp"><option value="classic">Classic (text beside photo)</option><option value="menu">Menu (cafés, food)</option><option value="gallery">Gallery (big photos)</option></select></label><label>Brand colour<input type="color" id="col" value="${P.accent||'#2f5d50'}"></label><label>Main photo<input type="file" accept="image/*" id="hero"></label></details>
-<details><summary>Business and headings</summary>${field('name','Business name',P.name)}${field('headline','Headline',P.headline||c.headline)}${field('sub','Intro line',P.sub||c.sub)}<label>About<textarea data-k="about" rows="4">${q(P.about||c.about)}</textarea></label>${field('notice','Offer banner (optional)',P.notice)}</details>
+<details><summary>Business and headings</summary>${field('name','Business name',P.name)}${field('headline','Headline (blank = automatic)',P.headline)}${field('sub','Intro line (blank = automatic)',P.sub)}<label>About (blank = automatic)<textarea data-k="about" rows="4">${q(P.about)}</textarea></label>${field('notice','Offer banner (optional)',P.notice)}</details>
 <details><summary>Products / menu</summary>${field('listTitle','Section title',P.listTitle)}<div id="items"></div><button class="s" id="add">Add item</button></details>
 <details><summary>Contact</summary>${field('address','Full address',P.address)}${field('city','Area, city',P.city)}${field('hours','Opening hours',P.hours)}${field('phone','WhatsApp number',P.phone)}${field('instagram','Instagram',P.instagram)}</details>
-<p id="msg" role="status"></p><button class="go" id="pub">Publish website</button></div>`;
+<p id="msg" role="status"></p><button class="go" id="pub">Publish website</button> <button class="go ghost" onclick="store('');location.reload()">Start a new site</button></div>`;
  $('#tp').value=tpl;$('#tp').onchange=e=>{tpl=e.target.value;send(all())};
  $('#col').oninput=e=>later(()=>({...all(),accent:e.target.value}));if(P.accent)$('#col').dataset.k='accent';$('#col').onchange=e=>e.target.dataset.k='accent';
  $('#hero').onchange=async e=>{P.hero=await shrink(e.target.files[0]);send(all())};
- document.querySelectorAll('input[data-k],textarea[data-k]').forEach(x=>x.oninput=()=>later(all));
+ document.querySelectorAll('input[data-k],textarea[data-k]').forEach(x=>x[['name','city'].includes(x.dataset.k)?'onchange':'oninput']=()=>later(all));
  $('#add').onclick=()=>{if(P.products.length<12){P.products.push({name:'New item'});items();later(all)}};items();
  $('#pub').onclick=async()=>{clearTimeout(tm);if(await send(all()))finish()}}
 async function finish(){const r=await api('publish',{id,tpl});if(!r.ok)return $('#msg').textContent=r.d.error;$('#card').innerHTML=`<div class="q in"><h1>Your website is live.</h1><div class="url">${location.origin}${r.d.url}</div><div class="row"><a class="go" href="${r.d.url}" target="_blank">Open my website</a><button class="go ghost" onclick="look()">Edit again</button><a class="go ghost" href="${r.d.url}?dl=1">Download</a></div></div>`;$('#pill').textContent='Live'}
