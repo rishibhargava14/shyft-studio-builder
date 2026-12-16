@@ -19,7 +19,7 @@ ANTHROPIC_API_KEY=... node server.js   # optional: Claude writes the copy
 Node `http` + vanilla JS: runs anywhere in one command, easy to read in the review call. JSON store is a deliberate stand-in for Postgres/SQLite.
 
 ## Known limitations
-JSON file storage (single process); no image upload or logo step; no auth/edit-after-publish; subdomain URL is cosmetic (path-based locally); only 6 industries; template fallback copy is generic.
+JSON file storage (single process); no image upload or logo step; no auth/edit-after-publish; subdomain URL is cosmetic (path-based locally); category list is fixed (21 industries); template fallback copy is generic.
 
 ## AI tool usage
 Built with Claude; add your exported chat history alongside this repo.
