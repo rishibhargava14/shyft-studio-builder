@@ -1,46 +1,32 @@
-// Pure renderer: profile + copy + template -> one self-contained HTML file. Four genuinely different layouts, not recolours.
-const C=require('./catalog'); const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const TEMPLATES={aurora:'Aurora',editorial:'Editorial',noir:'Noir',pop:'Pop'};
-function render(p,c,{tpl='aurora'}={}){ if(!TEMPLATES[tpl])tpl='aurora';
-  const k=C[p.industry],P=k.pal,wa=`https://wa.me/91${p.phone}?text=${encodeURIComponent('Hi '+p.name+'!')}`,dark=tpl==='noir'||p.industry==='gym'&&tpl!=='editorial';
-  const words=esc(c.headline).split(' ').map((w,i)=>`<span class="w"><i style="--d:${i*70}ms">${w}</i></span>`).join(' ');
-  const yrs={'Just started':'New','1–5 years':'1–5','5+ years':'5+'}[p.years]||'';
-  const mq=[...p.services,...p.services].map(s=>`<span>${esc(s)}</span><b>✦</b>`).join('');
-  const faq=[['When are you open?',p.hours],['Where can I find you?',p.city],['How do I book or order?',`Tap the WhatsApp button — we reply fast on ${p.phone}.`]].map(([q,a])=>`<details><summary>${q}</summary><p>${esc(a)}</p></details>`).join('');
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(p.name)} · ${esc(p.city)}</title><meta name="description" content="${esc(c.sub)}"><meta property="og:title" content="${esc(p.name)}"><meta property="og:description" content="${esc(c.sub)}">
-<style>:root{--bg:${dark?'#0B0C10':P.bg};--ink:${dark?'#F2F3F5':P.ink};--acc:${dark&&p.industry!=='gym'?`color-mix(in srgb,${P.acc} 65%,#fff)`:P.acc};--soft:${dark?'#171A21':P.soft};--on:${p.industry==='gym'?'#0F1115':'#fff'};--e:cubic-bezier(.16,1,.3,1);--sp:cubic-bezier(.34,1.56,.64,1)}
-*{box-sizing:border-box;margin:0}html{scroll-behavior:smooth}body{font:17px/1.6 ui-rounded,-apple-system,"SF Pro Display","Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;overflow-x:hidden}
-.wrap{max-width:1040px;margin:auto;padding:0 24px;position:relative;z-index:1}nav{display:flex;justify-content:space-between;align-items:center;padding:22px 0;font-weight:700;letter-spacing:-.01em}
-.btn{display:inline-block;background:var(--acc);color:var(--on);padding:15px 28px;border-radius:999px;font-weight:650;text-decoration:none;transition:transform .4s var(--sp),box-shadow .4s}.btn:hover{transform:scale(1.05);box-shadow:0 14px 36px -12px var(--acc)}.btn:active{transform:scale(.96)}
-.hero{padding:11vh 0 9vh}.hero h1{font-size:clamp(42px,7.6vw,84px);line-height:1;letter-spacing:-.04em;font-weight:780;max-width:14ch}.w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.1em}.w i{display:inline-block;font-style:normal;transform:translateY(110%) rotate(4deg);animation:up 1s var(--d) var(--e) forwards}@keyframes up{to{transform:none}}
-.hero p{font-size:21px;max-width:34ch;margin:28px 0 36px;opacity:0;animation:f .9s .55s forwards}.hero .btn{opacity:0;animation:g .9s .75s forwards}@keyframes f{to{opacity:.85}}@keyframes g{to{opacity:1}}
-.mq{overflow:hidden;white-space:nowrap;padding:18px 0;border-block:1.5px solid color-mix(in srgb,var(--ink) 14%,transparent);font-weight:650;font-size:20px}.mq div{display:inline-block;animation:mq 28s linear infinite}.mq span{margin:0 22px}.mq b{color:var(--acc)}@keyframes mq{to{transform:translateX(-50%)}}
-section{padding:68px 0}h2{font-size:clamp(30px,4vw,44px);letter-spacing:-.03em;margin-bottom:28px;font-weight:760}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}.card{background:var(--soft);border-radius:var(--r,22px);padding:30px 24px;font-weight:650;font-size:19px;position:relative;overflow:hidden;transition:transform .5s var(--sp);transform-style:preserve-3d;min-height:130px;display:flex;align-items:flex-end}.card:hover{transform:translateY(-6px)}.card:before{content:"";position:absolute;inset:0;background:radial-gradient(260px circle at var(--mx,50%) var(--my,0),color-mix(in srgb,var(--acc) 28%,transparent),transparent 70%);opacity:0;transition:opacity .4s}.card:hover:before{opacity:1}
-.stats{display:flex;gap:14px;flex-wrap:wrap;margin-top:34px}.stat{background:var(--soft);border-radius:var(--r,22px);padding:18px 26px;min-width:150px}.stat b{display:block;font-size:34px;letter-spacing:-.03em;color:var(--acc)}.stat small{opacity:.65}
-.about{max-width:58ch;font-size:21px}.why{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:30px;margin-top:34px}.why div{border-top:2px solid var(--acc);padding-top:14px;font-weight:600}
-details{border-bottom:1.5px solid color-mix(in srgb,var(--ink) 14%,transparent);padding:20px 0}summary{cursor:pointer;font-weight:650;font-size:19px;list-style:none;display:flex;justify-content:space-between}summary:after{content:"+";transition:transform .4s var(--sp);color:var(--acc);font-size:26px;line-height:1}details[open] summary:after{transform:rotate(45deg)}details p{padding-top:12px;opacity:.8}
-.cta{text-align:center;padding:90px 0}.cta h2{max-width:16ch;margin-inline:auto}footer{padding:36px 0;opacity:.5;font-size:14px}.fab{position:fixed;right:18px;bottom:18px;z-index:9;box-shadow:0 14px 34px -10px rgba(0,0,0,.4)}
-.rv{opacity:0;transform:translateY(26px);transition:opacity .9s,transform .9s var(--e)}.rv.in{opacity:1;transform:none}.bg{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
-/* Aurora: drifting colour mesh + glass */
-.aurora .bg i{position:absolute;width:55vmax;height:55vmax;border-radius:50%;filter:blur(90px);opacity:.5;animation:dr 18s ease-in-out infinite alternate}.aurora .bg i:nth-child(1){background:var(--acc);left:-15%;top:-20%}.aurora .bg i:nth-child(2){background:color-mix(in srgb,var(--acc) 40%,#a78bfa);right:-20%;top:10%;animation-delay:-6s}.aurora .bg i:nth-child(3){background:var(--soft);left:30%;bottom:-30%;animation-delay:-11s}@keyframes dr{to{transform:translate(8vw,6vh) scale(1.15)}}
-.aurora .card,.aurora .stat,.aurora details{backdrop-filter:blur(14px)}.aurora .card,.aurora .stat{background:color-mix(in srgb,var(--bg) 55%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 10%,transparent)}.aurora .hero{text-align:center}.aurora .hero h1,.aurora .hero p{margin-inline:auto}
-/* Editorial: serif, rules, left-aligned */
-.editorial{--r:2px}.editorial body,.editorial{font-family:ui-serif,"New York",Georgia,serif}.editorial .hero h1{font-weight:500;letter-spacing:-.045em;font-size:clamp(46px,9vw,112px);max-width:12ch}.editorial .btn{border-radius:2px}.editorial .card{background:none;border-top:2px solid var(--ink);border-radius:0;padding-inline:0}.editorial .stat{background:none;border-left:2px solid var(--acc);border-radius:0}.editorial h2{font-weight:500}
-/* Noir: dark + cursor spotlight */
-.noir .bg{background:radial-gradient(700px circle at var(--cx,50%) var(--cy,20%),color-mix(in srgb,var(--acc) 22%,transparent),transparent 60%)}.noir .hero h1{font-weight:800;max-width:11ch;font-size:clamp(48px,9.5vw,120px)}.noir .card{box-shadow:inset 0 0 0 1px #ffffff14}
-/* Pop: bold colour blocks, tilt */
-.pop{--r:28px}.pop .hero{background:var(--acc);color:var(--on);margin:0 -24px;padding:11vh 24px 9vh;border-radius:0 0 48px 48px}.pop .hero .btn{background:var(--on);color:var(--acc)}.pop nav .btn{background:var(--acc);color:var(--on)}.pop .card{background:var(--soft);box-shadow:6px 6px 0 var(--ink);border:2px solid var(--ink)}.pop .card:hover{transform:translate(-3px,-3px) rotate(-1deg);box-shadow:10px 10px 0 var(--ink)}.pop .stat{border:2px solid var(--ink)}.pop .mq{background:var(--ink);color:var(--bg);border:0}
-@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important;transition:none!important}.w i{transform:none}.rv{opacity:1;transform:none}}</style></head>
-<body class="${tpl}" style="${tpl==='pop'?'':''}"><div class="bg"><i></i><i></i><i></i></div>
-<div class="wrap"><nav><span>${esc(p.name)}</span><a class="btn" href="${wa}">${k.cta}</a></nav><div class="hero"><h1>${words}</h1><p>${esc(c.sub)}</p><a class="btn" href="${wa}">${k.cta}</a></div></div>
-<div class="mq"><div>${mq}</div></div>
-<div class="wrap"><section class="rv"><h2>What we do</h2><div class="grid">${p.services.map(s=>`<div class="card">${esc(s)}</div>`).join('')}</div>
-<div class="stats"><div class="stat"><b data-n="${yrs}">${yrs}</b><small>years serving ${esc(p.city.split(',')[0])}</small></div><div class="stat"><b>${p.services.length}</b><small>things we do well</small></div><div class="stat"><b>&lt;5 min</b><small>typical WhatsApp reply</small></div></div></section>
-<section class="rv"><h2>Our story</h2><p class="about">${esc(c.about)}</p><div class="why"><div>Friendly, familiar faces</div><div>Quick replies on WhatsApp</div><div>Fair, upfront prices</div></div></section>
-<section class="rv"><h2>Good to know</h2>${faq}</section>
-<section class="cta rv"><h2>Ready when you are.</h2><a class="btn" href="${wa}">${k.cta}</a></section><footer>© ${esc(p.name)} · Built with Shyft Studio</footer></div><a class="btn fab" href="${wa}">WhatsApp</a>
-<script>const o=new IntersectionObserver(e=>e.forEach(x=>x.isIntersecting&&x.target.classList.add('in')),{threshold:.12});document.querySelectorAll('.rv').forEach(e=>o.observe(e));
-document.querySelectorAll('.card').forEach(c=>c.addEventListener('pointermove',e=>{const r=c.getBoundingClientRect();c.style.setProperty('--mx',e.clientX-r.left+'px');c.style.setProperty('--my',e.clientY-r.top+'px')}));
-addEventListener('pointermove',e=>{document.body.style.setProperty('--cx',e.clientX+'px');document.body.style.setProperty('--cy',e.clientY+'px')});</script></body></html>`;}
+// Pure renderer: profile + copy + template -> one self-contained HTML file.
+const C=require('./catalog');const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TEMPLATES={classic:'Classic',menu:'Menu',gallery:'Gallery'};
+const img=(src,label,cls)=>src?`<img class="${cls}" src="${esc(src)}" alt="${esc(label)}">`:`<div class="${cls} ph">${esc(String(label).slice(0,1))}</div>`;
+function render(p,c,{tpl}={}){if(!TEMPLATES[tpl])tpl='classic';
+ const k=C[p.industry],name=esc(p.name),wa=t=>`https://wa.me/91${esc(p.phone)}?text=${encodeURIComponent(t)}`;
+ const accent=/^#[0-9a-f]{6}$/i.test(p.accent)?p.accent:`color-mix(in srgb,${k.pal.acc} 65%,#333)`;
+ const items=p.products?.length?p.products:p.services.map(n=>({name:n}));
+ const title=esc(p.listTitle||(['cafe','restaurant','bakery'].includes(p.industry)?'Our menu':'What we offer'));
+ const list=items.map(i=>`<article>${tpl==='menu'&&!i.photo?'':img(i.photo,i.name,'pic')}<div><h3><span>${esc(i.name)}</span>${i.price?`<b>₹${esc(i.price)}</b>`:''}</h3>${i.desc?`<p>${esc(i.desc)}</p>`:''}<a href="${wa('Hi, I am interested in '+i.name)}">Enquire</a></div></article>`).join('');
+ const head=`<h1>${esc(p.headline||c.headline)}</h1><p class="lead">${esc(p.sub||c.sub)}</p><a class="btn" href="${wa('Hi '+p.name)}">${esc(k.cta)}</a>`;
+ return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${name} · ${esc(p.city)}</title><meta name="description" content="${esc(p.sub||c.sub)}">
+<style>:root{--a:${accent};--bg:#fafaf8;--ink:#222;--line:#e4e3df}*{box-sizing:border-box;margin:0}html{scroll-behavior:smooth}body{font:16px/1.65 system-ui,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+h1,h2,.logo{font-family:Georgia,"Times New Roman",serif;font-weight:500;line-height:1.15}h1{font-size:clamp(34px,5.5vw,58px)}h2{font-size:30px;margin-bottom:28px}
+.w{max-width:1040px;margin:auto;padding:0 24px}.bar{background:var(--a);color:#fff;text-align:center;padding:8px 16px;font-size:14px}
+nav{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px 0;border-bottom:1px solid var(--line)}.logo{font-size:23px}nav a{color:inherit;text-decoration:none;margin-left:22px}
+.btn{display:inline-block;background:var(--a);color:#fff;padding:12px 24px;border-radius:6px;text-decoration:none;transition:filter .2s}.btn:hover{filter:brightness(1.12)}.lead{margin:18px 0 26px;max-width:44ch;color:#555}
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center;padding:64px 0}.shot{width:100%;height:420px;object-fit:cover;border-radius:10px}
+.ph{display:grid;place-items:center;background:color-mix(in srgb,var(--a) 12%,#eee);color:var(--a);font:56px Georgia,serif}
+section{padding:60px 0;border-top:1px solid var(--line)}.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:28px}.pic{width:100%;height:200px;object-fit:cover;border-radius:8px;margin-bottom:12px}
+h3{display:flex;justify-content:space-between;gap:12px;font-size:18px}h3 b{color:var(--a)}article p{color:#666;font-size:15px}article a{color:var(--a);font-size:14px}
+.menu .hero{display:block;text-align:center}.menu .lead{margin-inline:auto}.menu .shot{margin-top:40px}.menu .list{grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:24px 56px}.menu article{display:flex;gap:16px;border-bottom:1px dotted #bbb;padding-bottom:16px}.menu article>div{flex:1}.menu .pic{width:88px;height:88px;flex:none}
+.gallery .hero{grid-template-columns:1fr;gap:28px}.gallery .hero>.shot{order:-1;height:480px}.gallery .pic{height:300px}
+.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:24px}footer{padding:28px 0;color:#777;font-size:14px}
+@media(max-width:720px){.hero{grid-template-columns:1fr;padding:36px 0}.shot,.gallery .hero>.shot{height:260px}nav span a:not(.btn){display:none}.menu .list{grid-template-columns:1fr}}</style></head>
+<body class="${tpl}">${p.notice?`<div class="bar">${esc(p.notice)}</div>`:''}<div class="w"><nav><span class="logo">${name}</span><span><a href="#list">${title}</a><a href="#about">About</a><a href="#visit">Visit</a></span></nav>
+<div class="hero"><div>${head}</div>${img(p.hero,p.name,'shot')}</div>
+<section id="list"><h2>${title}</h2><div class="list">${list}</div></section>
+<section id="about"><h2>About us</h2><p style="max-width:62ch">${esc(p.about||c.about)}</p></section>
+<section id="visit"><h2>Visit us</h2><div class="info"><div><b>Address</b><p>${esc(p.address||p.city)}</p></div><div><b>Hours</b><p>${esc(p.hours)}</p></div><div><b>WhatsApp</b><p><a href="${wa('Hi')}">${esc(p.phone)}</a></p></div></div></section>
+<footer>© ${name}${p.instagram?` · Instagram: ${esc(p.instagram)}`:''}</footer></div></body></html>`}
 render.TEMPLATES=TEMPLATES;module.exports=render;
