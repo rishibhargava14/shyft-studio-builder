@@ -1,0 +1,8 @@
+@import "tailwindcss";
+body { @apply bg-slate-50 text-slate-900 text-lg; }
+button, input, a.btn { @apply min-h-12 rounded-xl px-4 py-3; }
+input { @apply w-full border border-slate-400 bg-white; }
+:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+.main-btn { @apply w-full bg-blue-700 text-white font-semibold text-center block active:scale-[.98] disabled:opacity-50; }
+.alt-btn { @apply w-full border border-slate-400 bg-white font-medium active:scale-[.98]; }
+.card { @apply rounded-2xl border border-slate-200 bg-white p-4 space-y-3; }

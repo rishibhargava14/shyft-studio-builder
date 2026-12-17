@@ -17,7 +17,7 @@ module.exports = function (phone, hours, mode, statusOverride) {
         var h = t.getHours() + t.getMinutes() / 60, d = t.getDay();
         var a = (m[1] % 12) + (m[2] || 0) / 60 + (/pm/i.test(m[3]) ? 12 : 0);
         var b = (m[4] % 12) + (m[5] || 0) / 60 + (/pm/i.test(m[6]) ? 12 : 0);
-        var day = !(/Mon.Sat/.test(hours) && d === 0) && !(/Mon.Fri/.test(hours) && (d === 0 || d === 6)) && !(/Tue.Sun/.test(hours) && d === 1);
+        var day = !(/Mon.Sat/.test(hours) && d === 0) && !(/Mon.Fri/.test(hours) && (d === 0 || d === 6)) && !(/Tue.Sun/.test(hours) && d === 1) && hours.indexOf('Closed ' + 'Sun Mon Tue Wed Thu Fri Sat'.split(' ')[d]) < 0;
         el.innerHTML = day && h >= a && h < b
           ? '<span class="dot on"></span> Open now · till ' + m[4] + (m[5] ? ':' + m[5] : '') + ' ' + m[6]
           : '<span class="dot off"></span> Closed now · ' + hours;

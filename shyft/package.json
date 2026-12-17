@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "seed": "node seed.js",
-    "test": "node --test test.js"
+    "test": "node --test test.js update.test.js"
   },
   "engines": {
     "node": ">=22"

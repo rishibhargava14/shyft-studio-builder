@@ -39,6 +39,13 @@ ANTHROPIC_API_KEY=... npm start
    - **Printable Counter Poster (`/s/:slug/poster`)**: A5/A4 print-ready QR standee linking to `/s/:slug?src=qr` so counter scans are attributed separately.
    - **Auto-seeded Live Demos**: `/s/demo-chai-house`, `/s/demo-glow-salon`, and `/s/demo-care-clinic` auto-seed on startup across both local JSON and PostgreSQL storage.
 
+## Update by message
+On the manage page the owner types a change, sees a preview, then taps Apply. Every change is versioned (last 20) and can be rolled back. Handles: closed every/this weekday, open/closed today, specials and offers, item prices, WhatsApp number. Anything unclear gets a question, not a guess.
+
+**Decisions:** rule-based parsing (no model call), so it works offline and cannot make up values. Sample catalog prices are removed at publish unless the owner saved the products.
+
+**Not yet built from the build spec:** React/TypeScript/MongoDB rewrite, fact provenance and conflict screens, full quality gate, eval harness, trace console.
+
 ## Stack & Why
 - **Backend**: Native Node.js `http` server + `pg` (minimal dependencies, fast cold starts on Render, explicit rate limiting, ETag + gzip compression, prototype-safe lookups).
 - **Storage**: PostgreSQL (`DATABASE_URL`) in production via Render Blueprint (`render.yaml`), falling back cleanly to atomic temp-file-rename JSON (`data/db.json`) locally.

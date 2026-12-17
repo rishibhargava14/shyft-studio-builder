@@ -4,7 +4,7 @@
  */
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto'), zlib = require('zlib');
 const C = require('./catalog'), E = require('./engine'), D = require('./dna'), render = require('./render');
-const edit = require('./edit'), poster = require('./poster'), STORE = require('./store'), { ensureDemos } = require('./seed');
+const edit = require('./edit'), poster = require('./poster'), STORE = require('./store'), U = require('./update'), { ensureDemos } = require('./seed');
 
 let db = STORE.data();
 const save = () => STORE.save();
@@ -122,9 +122,11 @@ const srv = http.createServer(async (q, s) => {
       }
       // Fill sensible defaults if owner published early before optional polish questions
       const prof = {
-        vibe: 'warm', hours: 'Mon–Sat · 9 am – 9 pm', years: '1–5 years',
+        vibe: 'warm', hours: '',
         ...ss.profile
       };
+      // Never publish sample prices the owner did not enter
+      if (!prof.productsCustom && prof.products) prof.products = prof.products.map(i => ({ ...i, price: '' }));
       const c = ss.copy || await E.copy(prof, { tone: ss.tone || 'warm' });
       const tpl = (b.tpl && render.TEMPLATES[b.tpl]) ? b.tpl : (ss.tpl || 'classic');
       ss.slug = ss.slug || slug(prof.name);
@@ -144,6 +146,7 @@ const srv = http.createServer(async (q, s) => {
         copy: c,
         copySource: c.source,
         ownerToken,
+        versions: [],
         views: prevSite?.views || 0,
         whatsappClicks: prevSite?.whatsappClicks || 0,
         qrScans: prevSite?.qrScans || 0,
@@ -196,6 +199,31 @@ const srv = http.createServer(async (q, s) => {
       x.html = render(x.profile, c, { tpl: x.tpl || 'classic', slug: String(b.slug) });
       await save();
       return json(s, 200, { ok: true, dailyStatus: x.profile.dailyStatus || 'auto', dailyNote: x.profile.dailyNote || '' });
+    }
+
+    if (p === '/api/update' && q.method === 'POST') {
+      const b = await body(q), x = own(db.sites, String(b.slug || ''));
+      if (!x?.profile) return json(s, 404, { error: 'Site not found' });
+      if (!b.token || b.token !== x.ownerToken) return json(s, 403, { error: 'This link cannot edit the site.' });
+      const versions = x.versions || [];
+      const list = () => (x.versions || []).map(({ n, at, label }) => ({ n, at, label }));
+      let next, label, proposal;
+      if (b.rollback !== undefined) {
+        const v = versions.find(v => v.n === b.rollback);
+        if (!v) return json(s, 404, { error: 'That version is no longer saved.' });
+        next = U.restore(x.profile, v.state); label = 'Went back to version ' + v.n;
+      } else if (b.message) {
+        proposal = U.propose(b.message, x.profile);
+        if (proposal.question || !b.apply) return json(s, 200, { proposal, versions: list() });
+        next = U.apply(x.profile, proposal); label = String(b.message).slice(0, 160);
+      } else return json(s, 200, { versions: list() });
+      if (!versions.length) versions.push({ n: 1, at: x.at, label: 'Before first update', state: U.snapshot(x.profile) });
+      versions.push({ n: versions.at(-1).n + 1, at: Date.now(), label, state: U.snapshot(next) });
+      x.versions = versions.slice(-20);
+      Object.assign(x, { profile: next, phone: next.phone, hours: next.hours });
+      x.html = render(next, x.copy || await E.copy(next), { tpl: x.tpl || 'classic', slug: String(b.slug) });
+      await save();
+      return json(s, 200, { ok: true, proposal, versions: list() });
     }
 
     const pm = p.match(/^\/s\/([a-z0-9-]+)\/poster$/);

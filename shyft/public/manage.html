@@ -45,6 +45,14 @@ input{font:inherit;width:100%;padding:12px 14px;border-radius:12px;border:1px so
   </header>
 
   <section class="card">
+    <h2>Tell us what changed</h2>
+    <input id="upd" maxlength="160" aria-label="Tell us what changed" placeholder="e.g. Closed every Sunday" style="width:100%;box-sizing:border-box;padding:14px;font-size:18px;margin-bottom:10px">
+    <button class="btn" id="updGo" type="button">Show me the change</button>
+    <p id="updMsg" role="status" style="font-size:18px"></p>
+    <div id="updConfirm" hidden><button class="btn" id="updYes" type="button">Apply</button> <button class="btn ghost" id="updNo" type="button">Cancel</button></div>
+    <div id="hist"></div>
+  </section>
+  <section class="card">
     <h2>Live Performance</h2>
     <div class="stats">
       <div class="stat"><b id="s-views">0</b><span>Website Views</span></div>
@@ -142,4 +150,34 @@ document.getElementById('saveBtn').onclick = async () => {
   m.textContent = 'Live website updated!';
 };
 load();
+
+const el = id => document.getElementById(id);
+let pending = '';
+async function update(extra) {
+  try {
+    const r = await fetch('/api/update', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ slug, token, ...extra }) });
+    const d = await r.json();
+    if (!r.ok) { el('updMsg').textContent = d.error; return; }
+    const x = d.proposal;
+    el('updConfirm').hidden = !(x && !x.question && !d.ok);
+    if (d.ok) { el('updMsg').textContent = 'Done. Your site is updated.'; el('upd').value = ''; load(); }
+    else if (x) el('updMsg').textContent = x.question || `We will ${x.say}. This updates: ${x.sections.join(', ')}. OK?`;
+    el('hist').replaceChildren(...d.versions.slice().reverse().map((v, i) => {
+      const row = document.createElement('p');
+      row.textContent = `Version ${v.n}: ${v.label} `;
+      if (i) {
+        const b = document.createElement('button');
+        b.className = 'btn ghost'; b.textContent = 'Go back to this';
+        b.onclick = () => update({ rollback: v.n });
+        row.append(b);
+      }
+      return row;
+    }));
+  } catch { el('updMsg').textContent = 'You seem to be offline. Please try again.'; }
+}
+el('updGo').onclick = () => { pending = el('upd').value; update({ message: pending }); };
+el('updYes').onclick = () => update({ message: pending, apply: true });
+el('updNo').onclick = () => { el('updConfirm').hidden = true; el('updMsg').textContent = 'Nothing changed.'; };
+el('upd').oninput = () => { el('updConfirm').hidden = true; };
+update({});
 </script></body></html>
